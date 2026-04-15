@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ASAT 2026 - SDN NGASEM I - PJOK</title>
+    <style>
+        :root {
+            --primary: #2563eb; --primary-dark: #1e40af; --accent: #f59e0b;
+            --bg: #f1f5f9; --text-main: #1e293b; --white: #ffffff;
+            --danger: #ef4444; --success: #10b981; --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; transition: all 0.2s ease; font-family: 'Inter', system-ui, sans-serif; }
+        body { background: var(--bg); margin: 0; user-select: none; color: var(--text-main); overflow-x: hidden; }
+
+        #cheat-overlay { 
+            display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.98); 
+            color: white; z-index: 9999; justify-content: center; align-items: center; text-align: center;
+            padding: 30px; backdrop-filter: blur(15px);
+        }
+
+        #login-page {
+            position: fixed; inset: 0; background: linear-gradient(135deg, #059669, #064e3b); 
+            display: flex; justify-content: center; align-items: center; z-index: 1000; padding: 20px;
+        }
+        .login-card { background: white; padding: 40px; border-radius: 20px; width: 100%; max-width: 420px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); text-align: center; }
+        .logo-tutwuri { width: 80px; height: auto; margin-bottom: 20px; }
+
+        header { 
+            background: var(--white); border-bottom: 2px solid var(--border); padding: 0 25px; 
+            display: none; justify-content: space-between; align-items: center; height: 75px;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .timer-box { background: #fff1f2; padding: 10px 20px; border-radius: 10px; border: 1px solid #ffe4e6; font-weight: 800; font-size: 1.3rem; color: var(--danger); font-family: monospace; }
+
+        .main-wrapper { display: none; min-height: calc(100vh - 75px); padding: 25px; gap: 25px; max-width: 1400px; margin: 0 auto; }
+        .soal-section { flex: 3; background: white; border-radius: 15px; border: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .soal-content { flex: 1; padding: 30px; font-size: 1.15rem; line-height: 1.7; overflow-y: auto; }
+        
+        .opt-item { border: 1px solid var(--border); padding: 15px; margin-bottom: 12px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; gap: 15px; }
+        .opt-item:hover { background: #f8fafc; border-color: var(--primary); }
+        .opt-item.selected { background: #eff6ff; border: 2px solid var(--primary); font-weight: 600; }
+        .opt-label { min-width: 32px; height: 32px; border-radius: 50%; border: 2px solid #cbd5e1; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: bold; }
+        .selected .opt-label { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .sidebar { flex: 1; background: white; border-radius: 15px; padding: 20px; max-width: 320px; border: 1px solid var(--border); height: fit-content; position: sticky; top: 100px; }
+        .grid-nomor { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 15px; }
+        .btn-nomor { aspect-ratio: 1/1; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 8px; font-weight: 700; font-size: 0.85rem; background: white; }
+        .btn-nomor.active { border: 2px solid var(--primary); color: var(--primary); }
+        .btn-nomor.filled { background: var(--primary); color: white; border-color: var(--primary); }
+        .btn-nomor.doubt { background: var(--accent); color: white; border-color: var(--accent); }
+
+        #result-page { display: none; max-width: 500px; margin: 50px auto; background: white; padding: 40px; border-radius: 20px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+
+        @media (max-width: 768px) {
+            .main-wrapper { flex-direction: column; padding: 15px; }
+            .sidebar { max-width: 100%; order: 2; }
+            .soal-section { order: 1; min-height: 450px; }
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;" oncopy="return false;" oncut="return false;">
+
+<div id="cheat-overlay">
+    <div>
+        <h1 style="font-size: 3rem; margin: 0;">⚠️</h1>
+        <h2>PELANGGARAN TERDETEKSI</h2>
+        <p>Dilarang meninggalkan halaman ujian atau membuka tab lain!</p>
+        <button onclick="closeOverlay()" style="padding: 12px 30px; border-radius: 8px; border: none; background: var(--primary); color: white; cursor: pointer; font-weight: bold;">KEMBALI KE UJIAN</button>
+    </div>
+</div>
+
+<div id="login-page">
+    <div class="login-card">
+        <img src="https://awsimages.detik.net.id/community/media/visual/2023/05/02/lambang-tut-wuri-handayani.png?w=700&q=90" class="logo-tutwuri" alt="Logo">
+        <h1 style="color: #059669; margin: 0; font-size: 1.5rem;">ASAT PJOK</h1>
+        <p style="margin-top: 5px; font-weight: 600; color: #64748b;">SD NEGERI NGASEM I TAHUN 2026</p>
+        
+        <div style="text-align: left; margin-top: 25px;">
+            <label style="font-weight: bold; font-size: 0.85rem;">Nama Lengkap</label>
+            <input type="text" id="stu-name" style="width: 100%; padding: 12px; margin: 8px 0 15px 0; border: 2px solid var(--border); border-radius: 8px;" placeholder="Nama sesuai absen..." autocomplete="off">
+            <label style="font-weight: bold; font-size: 0.85rem;">Nomor Peserta</label>
+            <input type="text" id="stu-id" style="width: 100%; padding: 12px; margin: 8px 0 25px 0; border: 2px solid var(--border); border-radius: 8px;" placeholder="Contoh: 2026-001" autocomplete="off">
+        </div>
+        
+        <button onclick="startExam()" style="width: 100%; padding: 15px; border-radius: 8px; border: none; background: #059669; color: white; font-weight: 700; cursor: pointer;">MULAI UJIAN SEKARANG</button>
+    </div>
+</div>
+
+<header id="exam-header">
+    <div>
+        <small style="color: #64748b; font-weight: bold;">PESERTA:</small>
+        <div id="user-display" style="font-weight: 800; color: var(--primary);">NAMA PESERTA</div>
+    </div>
+    <div class="timer-box" id="timer">90:00</div>
+</header>
+
+<div class="main-wrapper" id="exam-body">
+    <div class="soal-section">
+        <div style="padding: 15px 25px; background: #f8fafc; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; font-weight: 700;">
+            <span id="header-no">SOAL NO 1</span>
+            <span id="q-type" style="background: #e0f2fe; color: var(--primary); font-size: 0.7rem; padding: 4px 10px; border-radius: 6px;">PILIHAN GANDA</span>
+        </div>
+        <div class="soal-content" id="content-area"></div>
+        <div style="padding: 20px 25px; border-top: 1px solid var(--border); display: flex; gap: 10px; background: #f8fafc;">
+            <button id="btn-prev" onclick="nav(-1)" style="padding: 12px 20px; border: none; border-radius: 8px; background: #e2e8f0; font-weight: 700; cursor: pointer;">KEMBALI</button>
+            <button onclick="toggleDoubt()" style="padding: 12px 20px; border: none; border-radius: 8px; background: var(--accent); color: white; font-weight: 700; cursor: pointer;">RAGU</button>
+            <button id="btn-next" onclick="nav(1)" style="flex-grow: 1; padding: 12px 20px; border: none; border-radius: 8px; background: var(--primary); color: white; font-weight: 700; cursor: pointer;">BERIKUTNYA</button>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div style="font-weight: 800; font-size: 0.9rem; margin-bottom: 10px; display: flex; justify-content: space-between;">
+            <span>NAVIGASI SOAL</span> 
+            <span id="progress" style="color: var(--primary);">0/0</span>
+        </div>
+        <div class="grid-nomor" id="nav-grid"></div>
+        <button onclick="confirmFinish()" style="width: 100%; margin-top: 25px; padding: 15px; border-radius: 10px; border: none; background: var(--danger); color: white; font-weight: 700; cursor: pointer;">SELESAI & KIRIM</button>
+    </div>
+</div>
+
+<div id="result-page">
+    <h2 style="color: var(--primary);">UJIAN SELESAI</h2>
+    <div style="font-size: 4rem; font-weight: 900; color: var(--success); margin: 20px 0;" id="final-score">0</div>
+    <div id="result-stats" style="text-align: left; background: #f8fafc; padding: 20px; border-radius: 12px; margin-bottom: 25px; border: 1px solid var(--border);"></div>
+    <button onclick="location.reload()" style="width: 100%; padding: 14px; border-radius: 10px; border: none; background: var(--primary); color: white; cursor: pointer; font-weight: bold;">KELUAR</button>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzhnO-M-7xpyX05PPUnt36vvlcWC1HQ8HzY15tYFkPi-hffv8_96FUSljkzCR30CHif-A/exec"; 
+
+    const bankSoal = [
+        { id: 1, type: 'pg', q: "Kemampuan tubuh untuk melakukan aktivitas sehari-hari tanpa mengalami kelelahan yang berarti disebut....", o: ["Keseimbangan", "Daya tahan tubuh", "Kebugaran jasmani", "Kelincahan"], a: "C" },
+        { id: 2, type: 'pg', q: "Gerakan mendorong bola dengan ujung jari dalam permainan bola voli disebut....", o: ["Passing bawah", "Passing atas", "Smash", "Servis"], a: "B" },
+        { id: 3, type: 'pg', q: "Salah satu teknik dasar dalam permainan sepak bola yang digunakan untuk menendang bola ke arah gawang adalah....", o: ["Menggiring", "Mengoper", "Menyundul", "Menendang"], a: "D" },
+        { id: 4, type: 'pg', q: "Gaya renang yang menyerupai gerakan katak saat berenang adalah....", o: ["Gaya bebas", "Gaya dada", "Gaya punggung", "Gaya kupu-kupu"], a: "B" },
+        { id: 5, type: 'pg', q: "Posisi awal dalam melakukan gerakan kayang adalah....", o: ["Berdiri tegak", "Duduk bersila", "Berbaring telentang", "Jongkok"], a: "C" },
+        { id: 6, type: 'pg', q: "Manfaat dari latihan daya tahan jantung dan paru-paru adalah....", o: ["Mempercepat kelelahan", "Memperkuat otot tangan", "Meningkatkan kapasitas pernapasan", "Mengurangi keseimbangan tubuh"], a: "C" },
+        { id: 7, type: 'pg', q: "Dalam permainan bulu tangkis, pukulan yang dilakukan dengan keras dan cepat ke arah bawah disebut....", o: ["Drive", "Lob", "Smash", "Drop shot"], a: "C" },
+        { id: 8, type: 'pg', q: "Gerakan berpindah tempat dengan satu kaki ke kaki lainnya disebut....", o: ["Berjalan", "Melompat", "Berlari", "Menekuk"], a: "C" },
+        { id: 9, type: 'pg', q: "Dalam lompat jauh, tolakan yang baik dilakukan dengan....", o: ["Kaki depan", "Kaki belakang", "Kaki yang terkuat", "Kedua kaki bersamaan"], a: "C" },
+        { id: 10, type: 'pg', q: "Pilihlah pernyataan yang benar mengenai pemanasan sebelum olahraga....", o: ["Meningkatkan suhu tubuh", "Mengurangi risiko cedera", "Membuat tubuh cepat lelah", "Menurunkan kelenturan otot"], a: "B" },
+        { id: 11, type: 'pg', q: "Permainan bola kecil yang dimainkan menggunakan bet dan bola kecil disebut....", o: ["Sepak bola", "Bola voli", "Tenis meja", "Basket"], a: "C" },
+        { id: 12, type: 'pg', q: "Gerakan berputar ke depan di atas matras disebut....", o: ["Kayang", "Lompat jauh", "Guling depan", "Handstand"], a: "C" },
+        { id: 13, type: 'pg', q: "Teknik dasar dalam permainan bola basket yang digunakan untuk mengoper bola ke teman adalah....", o: ["Dribbling", "Passing", "Shooting", "Rebound"], a: "B" },
+        { id: 14, type: 'pg', q: "Posisi badan saat melakukan push-up yang benar adalah....", o: ["Lutut menempel lantai", "Badan lurus dari kepala hingga kaki", "Kaki ditekuk", "Kepala menunduk"], a: "B" },
+        { id: 15, type: 'pg', q: "Olahraga yang dilakukan di dalam air dan mengutamakan teknik pernapasan adalah....", o: ["Sepak bola", "Renang", "Basket", "Voli"], a: "B" },
+        { id: 16, type: 'pg', q: "Manfaat dari melakukan latihan kelenturan tubuh adalah....", o: ["Mengurangi risiko cedera", "Memperkuat daya tahan tubuh", "Meningkatkan kekuatan tangan", "Mengurangi keseimbangan"], a: "A" },
+        { id: 17, type: 'pg', q: "Dalam permainan sepak bola, bagian tubuh yang boleh digunakan untuk memainkan bola adalah....", o: ["Tangan", "Kepala", "Kaki", "Lutut"], a: "C" },
+        { id: 18, type: 'pg', q: "Sikap awal saat melakukan lompat tali adalah....", o: ["Berdiri tegak dengan tali di belakang tubuh", "Jongkok dan memegang tali", "Duduk dengan kaki ditekuk", "Berlari sambil memegang tali"], a: "A" },
+        { id: 19, type: 'pg', q: "Gerakan yang dilakukan dalam senam irama harus sesuai dengan....", o: ["Tempo musik", "Kekuatan tubuh", "Waktu pertandingan", "Arah angin"], a: "A" },
+        { id: 20, type: 'pg', q: "Pilihlah pernyataan yang benar tentang olahraga renang ....", o: ["Dapat melatih pernapasan", "Meningkatkan daya tahan tubuh", "Dilakukan dengan bola", "Menggunakan alat pemukul"], a: "A" },
+        { id: 21, type: 'pg', q: "Olahraga yang bertujuan untuk meningkatkan keseimbangan tubuh antara lain....", o: ["Sepak bola", "Lompat tinggi", "Senam keseimbangan", "Lari jarak jauh"], a: "C" },
+        { id: 22, type: 'pg', q: "Gerakan menggiring bola dalam sepak bola bertujuan untuk....", o: ["Menyerang lawan", "Mencetak gol langsung", "Mengontrol permainan", "Memblok bola"], a: "C" },
+        { id: 23, type: 'pg', q: "Alat yang digunakan dalam permainan tenis meja adalah....", o: ["Raket dan bola", "Net dan bet", "Gawang dan bola", "Ring dan bola"], a: "B" },
+        { id: 24, type: 'pg', q: "Saat melakukan servis dalam bulutangkis, posisi shuttlecock harus....", o: ["Dilempar ke atas", "Dipukul dari bawah ke atas", "Dipukul ke bawah langsung", "Dijatuhkan lalu dipukul"], a: "B" },
+        { id: 25, type: 'pg', q: "Posisi badan yang benar saat melakukan sikap kapal terbang adalah....", o: ["Berdiri dengan satu kaki diangkat ke belakang", "Duduk dengan kedua kaki diluruskan", "Jongkok dengan tangan di lutut", "Berdiri tegak dengan tangan di samping"], a: "A" },
+        { id: 26, type: 'pg', q: "Pukulan yang dilakukan secara mendatar dalam permainan bulutangkis disebut....", o: ["Smash", "Drop shot", "Drive", "Lob"], a: "C" },
+        { id: 27, type: 'pg', q: "Gerakan jongkok lalu melompat ke depan dalam senam lantai disebut....", o: ["Kayang", "Lompat harimau", "Guling belakang", "Handstand"], a: "B" },
+        { id: 28, type: 'pg', q: "Dalam permainan kasti, pemain yang bertugas menangkap bola disebut....", o: ["Pelari", "Pemukul", "Penjaga", "Pelempar"], a: "C" },
+        { id: 29, type: 'pg', q: "Lari yang dilakukan dengan kecepatan tinggi dalam jarak pendek disebut....", o: ["Maraton", "Sprint", "Estafet", "Lari santai"], a: "B" },
+        { id: 30, type: 'pg', q: "Pilihlah pernyataan yang benar mengenai manfaat senam lantai....", o: ["Meningkatkan kelenturan tubuh", "Memperkuat otot-otot tubuh", "Memperlambat refleks tubuh", "Mengurangi keseimbangan"], a: "A" },
+        { id: 31, type: 'pg', q: "Teknik menangkap bola dalam permainan bola kasti harus menggunakan....", o: ["Kedua tangan", "Kaki", "Dada", "Kepala"], a: "A" },
+        { id: 32, type: 'pg', q: "Salah satu manfaat bermain lompat tali adalah....", o: ["Mengurangi keseimbangan", "Melatih daya tahan tubuh", "Melemahkan kekuatan otot", "Memperlambat reaksi"], a: "B" },
+        { id: 33, type: 'pg', q: "Pukulan pertama dalam permainan tenis meja disebut....", o: ["Smash", "Servis", "Drive", "Drop shot"], a: "B" },
+        { id: 34, type: 'pg', q: "Gerakan memutar tubuh dari posisi jongkok ke belakang disebut....", o: ["Guling belakang", "Handstand", "Kayang", "Split"], a: "A" },
+        { id: 35, type: 'pg', q: "Sikap awal dalam melakukan start jongkok adalah....", o: ["Berdiri tegak", "Jongkok dengan satu kaki di depan", "Duduk dengan kaki ditekuk", "Berbaring di lantai"], a: "B" },
+        { id: 36, type: 'pg', q: "Lari estafet dilakukan dengan cara....", o: ["Berlari tanpa henti", "Berlari dan membawa bola", "Berlari sambil membawa tongkat dan menyerahkannya ke teman", "Berlari di tempat"], a: "C" },
+        { id: 37, type: 'pg', q: "Gerakan mengayunkan tangan dari belakang ke depan dalam senam disebut....", o: ["Rotasi bahu", "Ayunan lengan", "Dorongan tangan", "Fleksi tangan"], a: "B" },
+        { id: 38, type: 'pg', q: "Dalam renang gaya bebas, posisi wajah saat mengambil napas adalah....", o: ["Menghadap ke atas", "Menghadap ke samping", "Menghadap ke depan terus-menerus", "Tenggelam ke dalam air"], a: "B" },
+        { id: 39, type: 'pg', q: "Teknik dasar dalam permainan voli yang dilakukan untuk mengawali serangan disebut....", o: ["Passing bawah", "Servis", "Smash", "Blok"], a: "B" },
+        { id: 40, type: 'pg', q: "Pilihlah pernyataan yang benar mengenai olahraga lompat jauh....", o: ["Memerlukan awalan sebelum melompat", "Harus mendarat dengan dua kaki", "Dilakukan tanpa tolakan", "Menggunakan alat pemukul"], a: "A" },
+        { id: 41, type: 'pg', q: "Gerakan menggiring bola dalam permainan bola basket disebut....", o: ["Passing", "Shooting", "Dribbling", "Lay-up"], a: "C" },
+        { id: 42, type: 'pg', q: "Teknik menangkap bola dalam permainan bola voli dilakukan dengan....", o: ["Kedua tangan dirapatkan", "Satu tangan diangkat tinggi", "Kedua tangan terbuka ke atas", "Kepala menunduk"], a: "C" },
+        { id: 43, type: 'pg', q: "Gerakan menekuk tubuh ke depan dalam senam disebut....", o: ["Fleksi tubuh", "Ekstensi tubuh", "Rotasi tubuh", "Split"], a: "A" },
+        { id: 44, type: 'pg', q: "Lari jarak jauh biasanya memiliki jarak....", o: ["100 meter", "200 meter", "400 meter", "5.000 meter"], a: "D" },
+        { id: 45, type: 'pg', q: "Gerakan yang harus dilakukan saat melakukan push-up adalah....", o: ["Mengangkat tubuh dengan tangan", "Melompat ke depan", "Menekuk lutut", "Duduk dengan tangan di lutut"], a: "A" },
+        { id: 46, type: 'pg', q: "Dalam permainan tenis meja, bola dinyatakan keluar jika....", o: ["Mengenai net dan jatuh ke luar meja", "Mengenai net dan tetap di dalam meja", "Memantul dua kali di meja lawan", "Tidak mengenai net sama sekali"], a: "A" },
+        { id: 47, type: 'pg', q: "Gerakan yang dilakukan dengan cara mengayunkan kaki ke depan dan belakang disebut....", o: ["Fleksi kaki", "Ekstensi kaki", "Ayunan kaki", "Rotasi kaki"], a: "C" },
+        { id: 48, type: 'pg', q: "Dalam permainan sepak bola, pemain yang bertugas menjaga gawang disebut....", o: ["Bek", "Gelandang", "Kiper", "Striker"], a: "C" },
+        { id: 49, type: 'pg', q: "Bagian tubuh yang digunakan untuk melakukan gerakan kayang adalah....", o: ["Kepala", "Tangan dan kaki", "Lutut dan siku", "Leher"], a: "B" },
+        { id: 50, type: 'pg', q: "Pilihlah pernyataan yang benar mengenai manfaat olahraga secara rutin....", o: ["Meningkatkan kebugaran tubuh", "Mengurangi risiko penyakit jantung", "Menyebabkan kelelahan berlebihan", "Membantu meningkatkan daya tahan tubuh"], a: "A" }
+    ];
+
+    let current = 0;
+    let answers = JSON.parse(localStorage.getItem('cbt_ans')) || {};
+    let doubts = JSON.parse(localStorage.getItem('cbt_dbt')) || {};
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden && document.getElementById('login-page').style.display === 'none' && !localStorage.getItem('cbt_finished')) {
+            document.getElementById('cheat-overlay').style.display = 'flex';
+        }
+    });
+
+    function closeOverlay() { document.getElementById('cheat-overlay').style.display = 'none'; }
+
+function startExam() {
+    const n = document.getElementById('stu-name').value.trim();
+    const i = document.getElementById('stu-id').value.trim();
+    if(!n || !i) { alert("Harap isi Nama dan Nomor Peserta!"); return; }
+    
+    // MODIFIKASI: Hanya cegah login jika NAMA yang diinput sama dengan yang sudah selesai
+    const finishedUser = localStorage.getItem('cbt_finished_user');
+    if (localStorage.getItem('cbt_finished') === 'true' && finishedUser === i) {
+        alert("Nomor Peserta ini sudah menyelesaikan ujian.");
+        return;
+    }
+
+    // Reset status jika ini adalah siswa baru (Nomor Peserta berbeda)
+    if (finishedUser !== i) {
+        localStorage.removeItem('cbt_finished');
+        localStorage.removeItem('cbt_ans');
+        localStorage.removeItem('cbt_dbt');
+        // Update variabel lokal agar data lama tidak terbawa
+        answers = {};
+        doubts = {};
+    }
+
+    document.getElementById('user-display').innerText = n.toUpperCase();
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('exam-header').style.display = 'flex';
+    document.getElementById('exam-body').style.display = 'flex';
+    
+    initNav(); 
+    render(0); 
+    startTimer(90); 
+}
+    function render(idx) {
+        current = idx;
+        const s = bankSoal[idx];
+        document.getElementById('header-no').innerText = `SOAL NO ${idx + 1}`;
+        document.getElementById('q-type').innerText = s.type.toUpperCase();
+        
+        const area = document.getElementById('content-area');
+        let html = `<div style="font-weight:600; margin-bottom:15px">${s.q}</div>`;
+
+        const labels = ['A', 'B', 'C', 'D'];
+        s.o.forEach((opt, i) => {
+            const lbl = labels[i];
+            html += `
+                <div class="opt-item ${answers[idx] === lbl ? 'selected' : ''}" onclick="saveAns('${lbl}')">
+                    <div class="opt-label">${lbl}</div>
+                    <div style="flex-grow:1;">${opt}</div>
+                </div>`;
+        });
+        
+        area.innerHTML = html;
+        updateNavUI();
+    }
+
+    function saveAns(v) {
+        answers[current] = v;
+        localStorage.setItem('cbt_ans', JSON.stringify(answers));
+        render(current);
+        updateNavUI();
+    }
+
+    function toggleDoubt() {
+        doubts[current] = !doubts[current];
+        localStorage.setItem('cbt_dbt', JSON.stringify(doubts));
+        updateNavUI();
+    }
+
+    function initNav() {
+        const g = document.getElementById('nav-grid'); g.innerHTML = "";
+        bankSoal.forEach((_, i) => {
+            const d = document.createElement('div'); d.className = 'btn-nomor'; d.id = `n-${i}`; 
+            d.innerText = i + 1; d.onclick = () => render(i); g.appendChild(d);
+        });
+    }
+
+    function updateNavUI() {
+        let count = 0;
+        bankSoal.forEach((_, i) => {
+            const el = document.getElementById(`n-${i}`); if(!el) return;
+            el.className = 'btn-nomor';
+            if(i === current) el.classList.add('active');
+            if(answers[i]) { el.classList.add('filled'); count++; }
+            if(doubts[i]) el.classList.add('doubt');
+        });
+        document.getElementById('progress').innerText = `${count}/${bankSoal.length}`;
+        document.getElementById('btn-prev').disabled = current === 0;
+        document.getElementById('btn-next').innerText = current === bankSoal.length - 1 ? "SELESAI" : "BERIKUTNYA";
+    }
+
+    function nav(d) {
+        let n = current + d; 
+        if(n >= 0 && n < bankSoal.length) render(n); 
+        else if(n === bankSoal.length) confirmFinish();
+    }
+
+    function startTimer(m) {
+        let t = m * 60;
+        const interval = setInterval(() => {
+            let mn = Math.floor(t/60); let s = t%60;
+            document.getElementById('timer').innerText = `${mn}:${s<10?'0':''}${s}`;
+            if(t-- <= 0) { clearInterval(interval); confirmFinish(true); }
+        }, 1000);
+    }
+
+function confirmFinish(auto = false) {
+    if(!auto && !confirm("Kirim jawaban sekarang?")) return;
+
+    let correct = 0;
+    bankSoal.forEach((s, i) => { 
+        if(answers[i] === s.a) correct++;
+    });
+
+    const skor = Math.round((correct / bankSoal.length) * 100);
+    const payload = {
+        nama: document.getElementById('stu-name').value,
+        nomor_peserta: document.getElementById('stu-id').value,
+        skor: skor,
+        benar: correct,
+        total_soal: bankSoal.length
+    };
+
+    // Tampilkan loading sederhana
+    document.getElementById('exam-body').style.opacity = "0.5";
+    document.getElementById('exam-body').style.pointerEvents = "none";
+
+    // Kirim data ke Google Sheets
+    fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors", // Penting untuk Apps Script
+        cache: "no-cache",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    }).then(() => {
+        // Tampilkan halaman hasil setelah pengiriman selesai
+        localStorage.setItem('cbt_finished', 'true');
+        localStorage.setItem('cbt_finished_user', payload.nomor_peserta);
+        
+        document.getElementById('exam-body').style.display = 'none';
+        document.getElementById('exam-header').style.display = 'none';
+        document.getElementById('result-page').style.display = 'block';
+        document.getElementById('final-score').innerText = skor;
+        document.getElementById('result-stats').innerHTML = `
+            <p>Jawaban Benar: ${correct} dari ${bankSoal.length} soal.</p>
+            <p style="font-size:0.8rem; color:#10b981">Data berhasil terkirim ke server SDN NGASEM I.</p>
+        `;
+        
+        localStorage.removeItem('cbt_ans');
+        localStorage.removeItem('cbt_dbt');
+    }).catch(err => {
+        alert("Gagal mengirim data. Periksa koneksi internet Anda!");
+        console.error(err);
+    });
+}
+</script>
+</body>
+</html>
